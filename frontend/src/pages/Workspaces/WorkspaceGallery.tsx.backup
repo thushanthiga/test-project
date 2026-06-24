@@ -1,0 +1,253 @@
+import React, { useEffect, useState } from 'react';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+
+interface SetupStep {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
+  action?: string;
+}
+
+export const WorkspaceGallery: React.FC = () => {
+  const { workspaces, fetchWorkspaces, setCurrentWorkspace, currentWorkspace, createWorkspace } = useWorkspaceStore();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newWs, setNewWs] = useState({ name: '', description: '' });
+  const [showSetup, setShowSetup] = useState(false);
+  const [createdWorkspace, setCreatedWorkspace] = useState<any>(null);
+
+  useEffect(() => {
+    fetchWorkspaces();
+  }, []);
+
+  const setupSteps: SetupStep[] = [
+    {
+      id: 'llm',
+      title: 'Download Local Models',
+      description: 'Download and manage Ollama models for local AI processing',
+      completed: false,
+      action: 'Go to Models'
+    },
+    {
+      id: 'api-keys',
+      title: 'Configure API Keys',
+      description: 'Set up API keys for cloud providers (OpenAI, Anthropic, etc.)',
+      completed: false,
+      action: 'Configure API Keys'
+    },
+    {
+      id: 'documents',
+      title: 'Upload Documents',
+      description: 'Add documents to build your knowledge base for RAG',
+      completed: false,
+      action: 'Upload Documents'
+    },
+    {
+      id: 'agent',
+      title: 'Create Your First Agent',
+      description: 'Build an AI agent with custom prompts and RAG capabilities',
+      completed: false,
+      action: 'Create Agent'
+    },
+    {
+      id: 'chat',
+      title: 'Start Chatting',
+      description: 'Begin conversations with your AI agents',
+      completed: false,
+      action: 'Start Chat'
+    }
+  ];
+
+  const handleCreate = async () => {
+    if (!newWs.name) return;
+    const ws = await createWorkspace(newWs.name, newWs.description);
+    setCreatedWorkspace(ws);
+    setIsModalOpen(false);
+    setShowSetup(true);
+    setNewWs({ name: '', description: '' });
+  };
+
+  const handleStepAction = (step: SetupStep) => {
+    // Navigate to appropriate page based on step
+    switch (step.id) {
+      case 'llm':
+        window.location.hash = 'models';
+        break;
+      case 'api-keys':
+        window.location.hash = 'settings';
+        break;
+      case 'documents':
+        window.location.hash = 'documents';
+        break;
+      case 'agent':
+        window.location.hash = 'agent-builder';
+        break;
+      case 'chat':
+        window.location.hash = 'chat';
+        break;
+    }
+  };
+
+  if (showSetup && createdWorkspace) {
+    return (
+      <div className="p-8 max-w-4xl mx-auto">
+        <div className="mb-8">
+          <Button variant="ghost" onClick={() => setShowSetup(false)} className="mb-4">
+            ← Back to Workspaces
+          </Button>
+          <h1 className="text-3xl font-bold text-gray-900">Welcome to {createdWorkspace.name}!</h1>
+          <p className="text-gray-500 mt-2">Let's get your workspace configured and ready to use.</p>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Setup Checklist</h2>
+            <p className="text-gray-600 mb-6">Complete these steps to fully configure your workspace:</p>
+            
+            <div className="space-y-4">
+              {setupSteps.map((step, index) => (
+                <div key={step.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                      step.completed ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-600'
+                    }`}>
+                      {step.completed ? '✓' : index + 1}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">{step.title}</h3>
+                      <p className="text-sm text-gray-600">{step.description}</p>
+                    </div>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    onClick={() => handleStepAction(step)}
+                    disabled={step.completed}
+                  >
+                    {step.action}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6 bg-blue-50 border-blue-200">
+            <h3 className="text-lg font-bold text-blue-900 mb-2">Quick Start</h3>
+            <p className="text-blue-700 mb-4">
+              Want to get started immediately? Upload some documents and create an agent to begin chatting with your knowledge base.
+            </p>
+            <div className="flex gap-4">
+              <Button onClick={() => window.location.hash = 'documents'}>
+                Upload Documents
+              </Button>
+              <Button variant="outline" onClick={() => window.location.hash = 'agent-builder'}>
+                Create Agent
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-8 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Workspaces</h1>
+          <p className="text-gray-500">Select or create a workspace to organize your AI resources.</p>
+        </div>
+        <Button onClick={() => setIsModalOpen(true)}>+ New Workspace</Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {workspaces.map((ws) => (
+          <Card 
+            key={ws.id} 
+            className={`cursor-pointer transition-all hover:ring-2 hover:ring-blue-500 ${currentWorkspace?.id === ws.id ? 'ring-2 ring-blue-600' : ''}`}
+            onClick={() => setCurrentWorkspace(ws)}
+          >
+            <div className="flex justify-between items-start mb-2">
+              <h3 className="text-xl font-bold text-gray-900">{ws.name}</h3>
+              {currentWorkspace?.id === ws.id && (
+                <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-bold uppercase">Active</span>
+              )}
+            </div>
+            <p className="text-gray-600 text-sm mb-4 line-clamp-2">{ws.description || 'No description provided.'}</p>
+            <div className="text-xs text-gray-400">Created {new Date(ws.created_at).toLocaleDateString()}</div>
+          </Card>
+        ))}
+      </div>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <Card className="w-full max-w-md p-6" title="Create New Workspace">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Name</label>
+                <input 
+                  type="text" 
+                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                  value={newWs.name}
+                  onChange={(e) => setNewWs({...newWs, name: e.target.value})}
+                  placeholder="e.g. Research Project"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Description</label>
+                <textarea 
+                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                  rows={3}
+                  value={newWs.description}
+                  onChange={(e) => setNewWs({...newWs, description: e.target.value})}
+                  placeholder="Describe your workspace..."
+                />
+              </div>
+              <div className="flex gap-4 mt-6">
+                <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+                <Button className="flex-1" onClick={handleCreate}>Create Workspace</Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <Card className="w-full max-w-md p-6" title="Create New Workspace">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Name</label>
+                <input 
+                  type="text" 
+                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                  value={newWs.name}
+                  onChange={(e) => setNewWs({...newWs, name: e.target.value})}
+                  placeholder="e.g. Research Project"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Description</label>
+                <textarea 
+                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                  rows={3}
+                  value={newWs.description}
+                  onChange={(e) => setNewWs({...newWs, description: e.target.value})}
+                  placeholder="Describe your workspace..."
+                />
+              </div>
+              <div className="flex gap-4 mt-6">
+                <Button variant="ghost" className="flex-1" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+                <Button className="flex-1" onClick={handleCreate}>Create Workspace</Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
